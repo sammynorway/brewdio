@@ -9,6 +9,7 @@ pub enum DocType {
     Settings,
     EquipmentProfile,
     InventoryItem,
+    Keg,
 }
 
 impl DocType {
@@ -19,6 +20,7 @@ impl DocType {
             DocType::Settings => "settings",
             DocType::EquipmentProfile => "equipment_profile",
             DocType::InventoryItem => "inventory_item",
+            DocType::Keg => "keg",
         }
     }
 
@@ -28,6 +30,7 @@ impl DocType {
         DocType::Settings,
         DocType::EquipmentProfile,
         DocType::InventoryItem,
+        DocType::Keg,
     ];
 }
 
@@ -45,6 +48,8 @@ pub enum SyncMessage {
         equipment_profile_ids: Vec<String>,
         #[serde(default)]
         inventory_item_ids: Vec<String>,
+        #[serde(default)]
+        keg_ids: Vec<String>,
         #[serde(default)]
         schema_version: u32,
     },

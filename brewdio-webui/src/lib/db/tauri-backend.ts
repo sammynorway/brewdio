@@ -1,5 +1,5 @@
 import type { EquipmentType, RecipeType, EquipmentProfile, InventoryItem } from "brewdio-wasm";
-import type { DataBackend, Recipe, Batch, SettingsDocument, InventoryDeductionPlan } from "./backend";
+import type { Keg, KegAllocation, DataBackend, Recipe, Batch, SettingsDocument, InventoryDeductionPlan } from "./backend";
 
 // Lazy-load Tauri APIs to avoid errors when not in Tauri environment
 async function getInvoke() {
@@ -17,6 +17,7 @@ async function getListen() {
  * which call brewdio-persistence native functions on the Rust side.
  */
 export class TauriBackend implements DataBackend {
+  private kegCallbacks = new Set<() => void>();
   private recipesCallbacks: Set<() => void> = new Set();
   private batchesCallbacks: Set<() => void> = new Set();
   private settingsCallbacks: Set<() => void> = new Set();
@@ -43,12 +44,23 @@ export class TauriBackend implements DataBackend {
         case "equipment":
           this.equipmentCallbacks.forEach((cb) => cb());
           break;
+        case "keg":
+          this.kegCallbacks.forEach(cb => cb());
+          break;
         case "inventory":
           this.inventoryCallbacks.forEach((cb) => cb());
           break;
       }
     });
   }
+
+  async cleanKeg(id: string, cleanedOn: string, deep: boolean): Promise<void> { await (await getInvoke())("clean_keg", { id, cleanedOn, deep }); }
+  async emptyKeg(id: string, emptiedAt: string): Promise<void> { await (await getInvoke())("empty_keg", { id, emptiedAt }); }
+  async fillKegs(batchId: string, allocations: KegAllocation[], filledAt: string): Promise<void> { await (await getInvoke())("fill_kegs", { batchId, allocations, filledAt }); }
+  async listKegs(): Promise<Keg[]> { return (await getInvoke())<Keg[]>("list_kegs"); }
+  async createKeg(keg: Keg): Promise<string> { return (await getInvoke())<string>("create_keg", { keg }); }
+  async updateKeg(id: string, keg: Keg): Promise<void> { await (await getInvoke())("update_keg", { id, keg }); }
+  onKegChange(cb: () => void): void { this.kegCallbacks.add(cb); }
 
   // --- Recipes ---
 

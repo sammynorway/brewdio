@@ -56,7 +56,32 @@ export interface SettingsDocument {
 // DataBackend interface — enforced by the typechecker for both backends
 // ---------------------------------------------------------------------------
 
+export type KegStatus = "unknown" | "clean" | "filled" | "dirty" | "infected" | "maintenance";
+export interface KegFill { id: string; batchId: string; batchName: string; liters: number; filledAt: string; emptiedAt?: string | null; }
+export interface KegAllocation { kegId: string; liters: number; }
+export interface Keg {
+  id: string;
+  name: string;
+  owner: string;
+  kegType: string;
+  capacityLiters: number;
+  status: KegStatus;
+  beerName: string;
+  remainingLiters: number | null;
+  lastCleaned: string | null;
+  fills?: KegFill[];
+  lastEmptied?: string | null;
+  notes: string;
+}
+
 export interface DataBackend {
+  listKegs(): Promise<Keg[]>;
+  cleanKeg(id: string, cleanedOn: string, deep: boolean): Promise<void>;
+  emptyKeg(id: string, emptiedAt: string): Promise<void>;
+  fillKegs(batchId: string, allocations: KegAllocation[], filledAt: string): Promise<void>;
+  createKeg(keg: Keg): Promise<string>;
+  updateKeg(id: string, keg: Keg): Promise<void>;
+  onKegChange(cb: () => void): void;
   // Recipes
   listRecipes(): Promise<Recipe[]>;
   getRecipe(id: string): Promise<Recipe | null>;

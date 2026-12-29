@@ -42,6 +42,7 @@ pub fn start_server(
     let app = Router::new()
         .route("/ws", get(ws_handler::ws_upgrade))
         .with_state(ws_state)
+        .route("/api/v1/public/kegs/{id}", get(api::kegs::public_keg))
         .route("/auth/register", post(auth::routes::register))
         .route("/auth/login", post(auth::routes::login))
         .route("/auth/google", post(auth::routes::google_login))

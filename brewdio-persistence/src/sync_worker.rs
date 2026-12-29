@@ -111,12 +111,14 @@ pub async fn run_sync(
     let local_equipment_profile_ids = db::list_all_doc_ids(conn, DocType::EquipmentProfile)?;
     let local_inventory_item_ids = db::list_all_doc_ids(conn, DocType::InventoryItem)?;
 
+    let local_keg_ids = db::list_all_doc_ids(conn, DocType::Keg)?;
     let hello = SyncMessage::Hello {
         recipe_ids: local_recipe_ids.clone(),
         batch_ids: local_batch_ids.clone(),
         settings_ids: local_settings_ids.clone(),
         equipment_profile_ids: local_equipment_profile_ids.clone(),
         inventory_item_ids: local_inventory_item_ids.clone(),
+        keg_ids: local_keg_ids.clone(),
         schema_version: SCHEMA_VERSION,
     };
     log::debug!(
@@ -144,7 +146,7 @@ pub async fn run_sync(
         }
     };
 
-    let (server_recipe_ids, server_batch_ids, server_settings_ids, server_equipment_profile_ids, server_inventory_item_ids) =
+    let (server_recipe_ids, server_batch_ids, server_settings_ids, server_equipment_profile_ids, server_inventory_item_ids, server_keg_ids) =
         match server_hello {
             SyncMessage::Reject {
                 reason,
@@ -170,6 +172,7 @@ pub async fn run_sync(
                 settings_ids,
                 equipment_profile_ids,
                 inventory_item_ids,
+            keg_ids,
                 schema_version,
             } => {
                 if schema_version != SCHEMA_VERSION {
@@ -192,6 +195,7 @@ pub async fn run_sync(
                     settings_ids.into_iter().collect::<HashSet<_>>(),
                     equipment_profile_ids.into_iter().collect::<HashSet<_>>(),
                     inventory_item_ids.into_iter().collect::<HashSet<_>>(),
+                    keg_ids.into_iter().collect::<HashSet<_>>(),
                 )
             }
             _ => return Err(SyncError::Protocol("Expected Hello from server".into())),
@@ -202,7 +206,7 @@ pub async fn run_sync(
     on_status(SyncStatus::Connected);
 
     // Send NewDoc for docs only we have
-    let local_sets: [(DocType, HashSet<String>, &HashSet<String>); 5] = [
+    let local_sets: [(DocType, HashSet<String>, &HashSet<String>); 6] = [
         (
             DocType::Recipe,
             local_recipe_ids.into_iter().collect(),
@@ -228,6 +232,7 @@ pub async fn run_sync(
             local_inventory_item_ids.into_iter().collect(),
             &server_inventory_item_ids,
         ),
+        (DocType::Keg, local_keg_ids.into_iter().collect(), &server_keg_ids),
     ];
 
     for (doc_type, local_ids, server_ids) in &local_sets {

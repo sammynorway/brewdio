@@ -33,6 +33,9 @@ export default defineConfig({
     strictPort: true,
     ...(!isTauri && {
       proxy: {
+        "/api/v1/public/kegs": {
+          target: "http://127.0.0.1:3000",
+        },
         "/ws": {
           target: "ws://localhost:8080",
           ws: true,

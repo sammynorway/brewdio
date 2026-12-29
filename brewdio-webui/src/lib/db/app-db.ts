@@ -25,7 +25,7 @@ export function getBackend(): DataBackend {
 const CHANNEL_NAME = 'brewdio-db-changes';
 let channel: BroadcastChannel | null = null;
 
-type ChangeKind = typeof recipeKeys.all[0] | typeof batchKeys.all[0] | typeof settingsKeys.all[0] | typeof equipmentKeys.all[0] | typeof inventoryKeys.all[0];
+type ChangeKind = "kegs" | typeof recipeKeys.all[0] | typeof batchKeys.all[0] | typeof settingsKeys.all[0] | typeof equipmentKeys.all[0] | typeof inventoryKeys.all[0];
 
 function getBroadcastChannel(): BroadcastChannel | null {
   if (channel) return channel;
@@ -48,6 +48,10 @@ function postChange(kind: ChangeKind) {
  */
 export function registerChangeCallback(queryClient: QueryClient) {
   const b = getBackend();
+  b.onKegChange(() => {
+    queryClient.invalidateQueries({ queryKey: ["kegs"] });
+    postChange("kegs");
+  });
   b.onRecipesChange(() => {
     queryClient.invalidateQueries({ queryKey: recipeKeys.all });
     postChange('recipes');

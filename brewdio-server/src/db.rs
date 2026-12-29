@@ -62,6 +62,8 @@ const SERVER_MIGRATIONS: &[&str] = &[
     CREATE INDEX idx_integration_batch_start_batch_id
         ON integration_batch_start(batch_id);
     "#,
+    // SV4 → SV5: Keg ownership
+    "ALTER TABLE keg ADD COLUMN user_id TEXT REFERENCES user(id); CREATE INDEX idx_keg_user_id ON keg(user_id);",
 ];
 
 /// Run server-only migrations. Uses application_id pragma to track version
@@ -340,6 +342,7 @@ pub fn claim_unowned_data(
             "settings",
             "equipment_profile",
             "inventory_item",
+            "keg",
         ] {
             conn.execute(
                 &format!("UPDATE {} SET user_id = ?1 WHERE user_id IS NULL", table),

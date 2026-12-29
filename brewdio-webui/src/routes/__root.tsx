@@ -1,4 +1,5 @@
 import { createRootRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { isAuthenticated } from "@/lib/auth";
 import { useCallback } from "react";
 import { useBatches } from "@/lib/db/batches";
 import { useRecipes } from "@/lib/db/recipes";
@@ -90,6 +91,10 @@ function RootComponent() {
 
   // Determine if we're on the JSON editor route
   const isJsonEditor = routerState.location.pathname.endsWith('/json');
+
+  if (routerState.location.pathname === "/kegs" && new URLSearchParams(routerState.location.searchStr).has("keg") && !isAuthenticated()) {
+    return <main className="mx-auto w-full max-w-lg p-4"><Outlet /></main>;
+  }
 
   return (
     <SidebarProvider defaultOpen={getSidebarDefault()}>

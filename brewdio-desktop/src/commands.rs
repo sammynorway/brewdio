@@ -260,6 +260,52 @@ pub fn delete_equipment_profile(
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
+pub fn list_kegs(state: State<AppState>) -> Result<Vec<brewdio_core::keg::Keg>, String> {
+    let conn = state.conn.lock().map_err(map_err)?;
+    brewdio_persistence::keg::list_kegs(&*conn).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn clean_keg(state: State<AppState>, app: AppHandle, id: String, cleaned_on: String, deep: bool) -> Result<(), String> {
+    let conn = state.conn.lock().map_err(map_err)?;
+    brewdio_persistence::keg::clean_keg(&*conn, &id, &cleaned_on, deep).map_err(map_err)?;
+    let _ = app.emit("db-change", "keg");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn empty_keg(state: State<AppState>, app: AppHandle, id: String, emptied_at: String) -> Result<(), String> {
+    let conn = state.conn.lock().map_err(map_err)?;
+    brewdio_persistence::keg::empty_keg(&*conn, &id, &emptied_at).map_err(map_err)?;
+    let _ = app.emit("db-change", "keg");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn fill_kegs(state: State<AppState>, app: AppHandle, batch_id: String, allocations: Vec<brewdio_core::keg::KegAllocation>, filled_at: String) -> Result<(), String> {
+    let conn = state.conn.lock().map_err(map_err)?;
+    brewdio_persistence::keg::fill_kegs(&*conn, &batch_id, &allocations, &filled_at).map_err(map_err)?;
+    let _ = app.emit("db-change", "keg");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn create_keg(state: State<AppState>, app: AppHandle, keg: brewdio_core::keg::Keg) -> Result<String, String> {
+    let conn = state.conn.lock().map_err(map_err)?;
+    let id = brewdio_persistence::keg::create_keg(&*conn, &keg).map_err(map_err)?;
+    let _ = app.emit("db-change", "keg");
+    Ok(id)
+}
+
+#[tauri::command]
+pub fn update_keg(state: State<AppState>, app: AppHandle, id: String, keg: brewdio_core::keg::Keg) -> Result<(), String> {
+    let conn = state.conn.lock().map_err(map_err)?;
+    brewdio_persistence::keg::update_keg(&*conn, &id, &keg).map_err(map_err)?;
+    let _ = app.emit("db-change", "keg");
+    Ok(())
+}
+
+#[tauri::command]
 pub fn list_inventory_items(state: State<AppState>) -> Result<Vec<InventoryItem>, String> {
     let conn = state.conn.lock().map_err(map_err)?;
     inventory::list_inventory_items(&*conn).map_err(map_err)
@@ -361,6 +407,7 @@ pub async fn start_sync(
                         DocType::Settings => "settings",
                         DocType::EquipmentProfile => "equipment",
                         DocType::InventoryItem => "inventory",
+                        DocType::Keg => "keg",
                     };
                     let _ = app_handle.emit("db-change", type_str);
                 },

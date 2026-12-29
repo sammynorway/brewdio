@@ -4,6 +4,7 @@ import type { BatchDocument } from "@/lib/db/batches";
 import { useRecipe } from "@/lib/db/recipes";
 import { useQueryClient } from "@tanstack/react-query";
 import { RecipeEditProvider } from "@/contexts/recipe-edit-context";
+import { BatchKegFilling } from "@/components/batch-keg-filling";
 import { RecipeHeader } from "@/components/recipe-header";
 import { RecipeDetailView } from "@/components/recipe-detail-view";
 import { useEffect } from "react";
@@ -124,7 +125,7 @@ function BatchDetailComponent() {
           />
         }
         alertSlot={
-          <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-900">
+          <><BatchKegFilling batchId={batchId} /><Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-900">
             <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <AlertDescription className="text-blue-900 dark:text-blue-100">
               {t("batches.brewedOn", { date: brewDateStr })}{" "}
@@ -137,7 +138,7 @@ function BatchDetailComponent() {
                 {t("batches.viewRecipe", { recipeName: originalRecipeName })}
               </Link>
             </AlertDescription>
-          </Alert>
+          </Alert></>
         }
       />
     </RecipeEditProvider>

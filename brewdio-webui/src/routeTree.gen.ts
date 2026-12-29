@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BreweryRouteImport } from './routes/brewery'
 import { Route as InventoryRouteImport } from './routes/inventory'
+import { Route as KegsRouteImport } from './routes/kegs'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as BatchesBatchIdRouteImport } from './routes/batches.$batchId'
@@ -37,6 +38,11 @@ const BreweryRoute = BreweryRouteImport.update({
 const InventoryRoute = InventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KegsRoute = KegsRouteImport.update({
+  id: '/kegs',
+  path: '/kegs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/brewery': typeof BreweryRoute
   '/inventory': typeof InventoryRoute
+  '/kegs': typeof KegsRoute
   '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/batches/$batchId': typeof BatchesBatchIdRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/brewery': typeof BreweryRoute
   '/inventory': typeof InventoryRoute
+  '/kegs': typeof KegsRoute
   '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/batches/$batchId': typeof BatchesBatchIdRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/brewery': typeof BreweryRoute
   '/inventory': typeof InventoryRoute
+  '/kegs': typeof KegsRoute
   '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/batches/$batchId': typeof BatchesBatchIdRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/'
     | '/brewery'
     | '/inventory'
+    | '/kegs'
     | '/login'
     | '/settings'
     | '/batches/$batchId'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/brewery'
     | '/inventory'
+    | '/kegs'
     | '/login'
     | '/settings'
     | '/batches/$batchId'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/'
     | '/brewery'
     | '/inventory'
+    | '/kegs'
     | '/login'
     | '/settings'
     | '/batches/$batchId'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BreweryRoute: typeof BreweryRoute
   InventoryRoute: typeof InventoryRoute
+  KegsRoute: typeof KegsRoute
   LoginRoute: typeof LoginRoute
   SettingsRoute: typeof SettingsRoute
   BatchesBatchIdRoute: typeof BatchesBatchIdRoute
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/inventory'
       fullPath: '/inventory'
       preLoaderRoute: typeof InventoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kegs': {
+      id: '/kegs'
+      path: '/kegs'
+      fullPath: '/kegs'
+      preLoaderRoute: typeof KegsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -319,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BreweryRoute: BreweryRoute,
   InventoryRoute: InventoryRoute,
+  KegsRoute: KegsRoute,
   LoginRoute: LoginRoute,
   SettingsRoute: SettingsRoute,
   BatchesBatchIdRoute: BatchesBatchIdRoute,

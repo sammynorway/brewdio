@@ -77,6 +77,17 @@ const MIGRATIONS: &[&str] = &[
         is_dirty BOOLEAN NOT NULL DEFAULT TRUE
     );
     "#,
+    // V5 → V6: Keg register
+    r#"
+    CREATE TABLE keg (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        data TEXT NOT NULL,
+        am_data BLOB NOT NULL,
+        is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+        is_dirty BOOLEAN NOT NULL DEFAULT TRUE
+    );
+    "#,
 ];
 
 /// The current schema version, derived from the number of migrations applied.

@@ -128,3 +128,46 @@
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.5), 0 0 20px currentColor;
   }
 }
+
+/* Keg labels: print only the sheet, with a white QR quiet zone. */
+.keg-qr-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.keg-qr-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: white;
+  color: black;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.keg-qr-label strong { font-size: 20px; }
+.keg-qr-label span { font-size: 12px; }
+#keg-print-sheet { display: none; }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body:has(#keg-print-sheet) > :not(#keg-print-sheet) { display: none !important; }
+  html:has(#keg-print-sheet), body:has(#keg-print-sheet) {
+    background: white !important;
+    color: black !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  #keg-print-sheet {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4mm;
+    width: 100%;
+  }
+  #keg-print-sheet .keg-qr-label {
+    break-inside: avoid;
+    min-height: 48mm;
+  }
+  #keg-print-sheet svg { width: 35mm; height: 35mm; }
+}

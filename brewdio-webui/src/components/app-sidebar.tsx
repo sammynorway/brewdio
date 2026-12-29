@@ -13,6 +13,7 @@ import {
   BookOpen,
   Search,
   Boxes,
+  Cylinder,
 } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useBatches } from "@/lib/db/batches";
@@ -55,6 +56,11 @@ const staticNavItems = [
     titleKey: "navigation.inventory",
     url: "/inventory",
     icon: Boxes,
+  },
+  {
+    titleKey: "kegs.title",
+    url: "/kegs",
+    icon: Cylinder,
   },
   {
     titleKey: "common.settings",

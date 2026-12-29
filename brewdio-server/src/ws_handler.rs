@@ -167,13 +167,14 @@ async fn run_sync(
         }
     };
 
-    let (client_recipe_ids, client_batch_ids, client_settings_ids, client_equipment_profile_ids, client_inventory_item_ids) = match client_hello {
+    let (client_recipe_ids, client_batch_ids, client_settings_ids, client_equipment_profile_ids, client_inventory_item_ids, client_keg_ids) = match client_hello {
         SyncMessage::Hello {
             recipe_ids,
             batch_ids,
             settings_ids,
             equipment_profile_ids,
             inventory_item_ids,
+            keg_ids,
             schema_version,
         } => {
             eprintln!(
@@ -212,6 +213,7 @@ async fn run_sync(
                 settings_ids.into_iter().collect::<HashSet<_>>(),
                 equipment_profile_ids.into_iter().collect::<HashSet<_>>(),
                 inventory_item_ids.into_iter().collect::<HashSet<_>>(),
+                    keg_ids.into_iter().collect::<HashSet<_>>(),
             )
         }
         _ => return Err("Expected Hello from client".into()),
@@ -224,7 +226,7 @@ async fn run_sync(
     }
 
     // --- Send server Hello ---
-    let (local_recipe_ids, local_batch_ids, local_settings_ids, local_equipment_profile_ids, local_inventory_item_ids) = {
+    let (local_recipe_ids, local_batch_ids, local_settings_ids, local_equipment_profile_ids, local_inventory_item_ids, local_keg_ids) = {
         let c = conn.lock().unwrap_or_else(|e| e.into_inner());
         (
             list_doc_ids_for_owner(&c, DocType::Recipe, &user_id)?,
@@ -232,6 +234,7 @@ async fn run_sync(
             list_doc_ids_for_owner(&c, DocType::Settings, &user_id)?,
             list_doc_ids_for_owner(&c, DocType::EquipmentProfile, &user_id)?,
             list_doc_ids_for_owner(&c, DocType::InventoryItem, &user_id)?,
+            list_doc_ids_for_owner(&c, DocType::Keg, &user_id)?,
         )
     };
     eprintln!(
@@ -248,6 +251,7 @@ async fn run_sync(
         settings_ids: local_settings_ids.clone(),
         equipment_profile_ids: local_equipment_profile_ids.clone(),
         inventory_item_ids: local_inventory_item_ids.clone(),
+        keg_ids: local_keg_ids.clone(),
         schema_version: SCHEMA_VERSION,
     };
     ws_tx
@@ -255,12 +259,13 @@ async fn run_sync(
         .await?;
 
     // Send NewDoc for server-only docs and initiate sync for shared docs
-    let local_sets: [(DocType, HashSet<String>, &HashSet<String>); 5] = [
+    let local_sets: [(DocType, HashSet<String>, &HashSet<String>); 6] = [
         (DocType::Recipe, local_recipe_ids.into_iter().collect(), &client_recipe_ids),
         (DocType::Batch, local_batch_ids.into_iter().collect(), &client_batch_ids),
         (DocType::Settings, local_settings_ids.into_iter().collect(), &client_settings_ids),
         (DocType::EquipmentProfile, local_equipment_profile_ids.into_iter().collect(), &client_equipment_profile_ids),
         (DocType::InventoryItem, local_inventory_item_ids.into_iter().collect(), &client_inventory_item_ids),
+        (DocType::Keg, local_keg_ids.into_iter().collect(), &client_keg_ids),
     ];
 
     for (doc_type, local_ids, client_ids) in &local_sets {

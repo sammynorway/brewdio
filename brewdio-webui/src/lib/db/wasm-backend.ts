@@ -1,5 +1,5 @@
 import type { AppDb as AppDbClass, EquipmentType, RecipeType, EquipmentProfile, InventoryItem } from "brewdio-wasm";
-import type { DataBackend, Recipe, Batch, SettingsDocument, InventoryDeductionPlan } from "./backend";
+import type { Keg, KegAllocation, DataBackend, Recipe, Batch, SettingsDocument, InventoryDeductionPlan } from "./backend";
 
 /**
  * WASM backend — wraps the existing AppDb WASM class.
@@ -10,6 +10,14 @@ export class WasmBackend implements DataBackend {
   constructor(db: AppDbClass) {
     this.db = db;
   }
+
+  async cleanKeg(id: string, cleanedOn: string, deep: boolean): Promise<void> { this.db.cleanKeg(id, cleanedOn, deep); }
+  async emptyKeg(id: string, emptiedAt: string): Promise<void> { this.db.emptyKeg(id, emptiedAt); }
+  async fillKegs(batchId: string, allocations: KegAllocation[], filledAt: string): Promise<void> { this.db.fillKegs(batchId, allocations, filledAt); }
+  async listKegs(): Promise<Keg[]> { return this.db.listKegs() as Keg[]; }
+  async createKeg(keg: Keg): Promise<string> { return this.db.createKeg(keg); }
+  async updateKeg(id: string, keg: Keg): Promise<void> { this.db.updateKeg(id, keg); }
+  onKegChange(cb: () => void): void { this.db.onKegChange(cb); }
 
   // --- Recipes ---
 

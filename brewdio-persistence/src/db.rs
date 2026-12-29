@@ -594,6 +594,7 @@ pub fn get_doc_am_data(
         }),
         DocType::EquipmentProfile => equipment_profile::get_equipment_profile_row(conn, id).map(|r| r.map(|r| r.am_data)),
         DocType::InventoryItem => inventory::get_inventory_item_row(conn, id).map(|r| r.map(|r| r.am_data)),
+        DocType::Keg => crate::keg::get_keg_row(conn, id).map(|r| r.map(|r| r.am_data)),
     }
 }
 
@@ -675,6 +676,10 @@ pub fn apply_remote_merge_doc(
         DocType::EquipmentProfile => {
             let exists = equipment_profile::get_equipment_profile_row(conn, id)?.is_some();
             apply_remote_merge_generic::<EquipmentProfileDocument>(conn, id, am_data, exists)
+        }
+        DocType::Keg => {
+            let exists = crate::keg::get_keg_row(conn, id)?.is_some();
+            apply_remote_merge_generic::<crate::keg::KegDocument>(conn, id, am_data, exists)
         }
         DocType::InventoryItem => {
             let exists = inventory::get_inventory_item_row(conn, id)?.is_some();

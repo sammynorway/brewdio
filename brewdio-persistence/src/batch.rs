@@ -601,6 +601,52 @@ mod tests {
     }
 
     #[test]
+    fn filling_multiple_kegs_is_atomic_and_keeps_history() {
+        use brewdio_core::keg::{Keg, KegAllocation, KegStatus};
+        let conn = test_conn();
+        let batch = create_batch(&conn, "Batch 1", "recipe-123", &sample_batch_data_json()).unwrap();
+        let mut keg = Keg { id: String::new(), name: "0001".into(), owner: "Anders".into(), keg_type: "Cornelius".into(), capacity_liters: 19.0, status: KegStatus::Clean, beer_name: String::new(), remaining_liters: None, last_cleaned: None, notes: String::new(), fills: Vec::new(), last_emptied: None };
+        let first = crate::keg::create_keg(&conn, &keg).unwrap();
+        keg.name = "0005".into();
+        let second = crate::keg::create_keg(&conn, &keg).unwrap();
+        let allocations = |liters| vec![KegAllocation { keg_id: first.clone(), liters: 19.0 }, KegAllocation { keg_id: second.clone(), liters }];
+        let date = "2026-12-28T19:00:00Z";
+        assert!(crate::keg::fill_kegs(&conn, &batch.id, &allocations(20.0), date).is_err());
+        assert!(crate::keg::list_kegs(&conn).unwrap().iter().all(|keg| keg.status == KegStatus::Clean && keg.fills.is_empty()));
+        crate::keg::fill_kegs(&conn, &batch.id, &allocations(4.0), date).unwrap();
+        let kegs = crate::keg::list_kegs(&conn).unwrap();
+        assert_eq!(kegs.iter().map(|keg| keg.remaining_liters.unwrap()).sum::<f64>(), 23.0);
+        assert!(kegs.iter().all(|keg| keg.status == KegStatus::Filled && keg.fills[0].batch_id == batch.id));
+        assert!(crate::keg::fill_kegs(&conn, &batch.id, &allocations(4.0), date).is_err());
+        let emptied_at = "2026-12-29T19:00:00Z";
+        crate::keg::empty_keg(&conn, &first, emptied_at).unwrap();
+        let emptied = crate::keg::list_kegs(&conn).unwrap().into_iter().find(|keg| keg.id == first).unwrap();
+        assert_eq!(emptied.status, KegStatus::Dirty);
+        assert_eq!(emptied.remaining_liters, Some(0.0));
+        assert!(emptied.beer_name.is_empty());
+        assert_eq!(emptied.fills[0].batch_id, batch.id);
+        assert_eq!(emptied.fills[0].emptied_at.as_deref(), Some(emptied_at));
+        assert_eq!(emptied.last_emptied.as_deref(), Some(emptied_at));
+        assert!(crate::keg::empty_keg(&conn, &first, emptied_at).is_err());
+        assert!(crate::keg::clean_keg(&conn, &first, "2026-12-30", true).is_err());
+        crate::keg::clean_keg(&conn, &first, "2026-12-30", false).unwrap();
+        let cleaned = crate::keg::list_kegs(&conn).unwrap().into_iter().find(|keg| keg.id == first).unwrap();
+        assert_eq!(cleaned.status, KegStatus::Clean);
+        assert_eq!(cleaned.last_cleaned.as_deref(), Some("2026-12-30"));
+        assert_eq!(cleaned.fills[0].batch_id, batch.id);
+        let mut infected = cleaned.clone();
+        infected.status = KegStatus::Infected;
+        crate::keg::update_keg(&conn, &first, &infected).unwrap();
+        assert!(crate::keg::clean_keg(&conn, &first, "2026-12-31", false).is_err());
+        crate::keg::clean_keg(&conn, &first, "2026-12-31", true).unwrap();
+        let mut edited = crate::keg::list_kegs(&conn).unwrap().into_iter().find(|keg| keg.id == first).unwrap();
+        edited.fills.clear();
+        edited.status = KegStatus::Dirty;
+        crate::keg::update_keg(&conn, &edited.id, &edited).unwrap();
+        assert_eq!(crate::keg::list_kegs(&conn).unwrap()[0].fills.len(), 1);
+    }
+
+    #[test]
     fn batch_crud() {
         let conn = test_conn();
         let data = sample_batch_data_json();

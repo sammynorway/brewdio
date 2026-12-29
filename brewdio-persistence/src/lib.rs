@@ -4,6 +4,7 @@ pub mod connection;
 pub mod db;
 pub mod equipment_profile;
 pub mod inventory;
+pub mod keg;
 pub mod protocol;
 pub mod recipe;
 pub mod settings;

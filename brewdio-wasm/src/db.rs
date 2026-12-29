@@ -25,6 +25,7 @@ pub struct AppDb {
     pub(crate) on_batches_change: Option<js_sys::Function>,
     pub(crate) on_settings_change: Option<js_sys::Function>,
     pub(crate) on_equipment_change: Option<js_sys::Function>,
+    pub(crate) on_keg_change: Option<js_sys::Function>,
     pub(crate) on_inventory_change: Option<js_sys::Function>,
 }
 
@@ -33,12 +34,12 @@ impl AppDb {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Result<AppDb, JsError> {
         let conn = WasmConnection::open_memory().map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(AppDb { conn: Arc::new(conn), on_recipes_change: None, on_batches_change: None, on_settings_change: None, on_equipment_change: None, on_inventory_change: None })
+        Ok(AppDb { conn: Arc::new(conn), on_recipes_change: None, on_batches_change: None, on_settings_change: None, on_equipment_change: None, on_inventory_change: None, on_keg_change: None })
     }
 
     pub fn open(path: &str) -> Result<AppDb, JsError> {
         let conn = WasmConnection::open(path).map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(AppDb { conn: Arc::new(conn), on_recipes_change: None, on_batches_change: None, on_settings_change: None, on_equipment_change: None, on_inventory_change: None })
+        Ok(AppDb { conn: Arc::new(conn), on_recipes_change: None, on_batches_change: None, on_settings_change: None, on_equipment_change: None, on_inventory_change: None, on_keg_change: None })
     }
 
     pub(crate) fn conn_arc(&self) -> &Arc<WasmConnection> {
@@ -262,6 +263,53 @@ impl AppDb {
     pub fn delete_equipment_profile(&self, id: &str) -> Result<(), JsError> {
         equipment_profile::delete_equipment_profile(&*self.conn, id)
             .map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    #[wasm_bindgen(js_name = "onKegChange")]
+    pub fn on_keg_change(&mut self, cb: js_sys::Function) { self.on_keg_change = Some(cb); }
+
+    #[wasm_bindgen(js_name = "listKegs")]
+    pub fn list_kegs(&self) -> Result<JsValue, JsError> {
+        let items = brewdio_persistence::keg::list_kegs(&*self.conn).map_err(|e| JsError::new(&e.to_string()))?;
+        crate::to_js(&items).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    #[wasm_bindgen(js_name = "cleanKeg")]
+    pub fn clean_keg(&self, id: &str, cleaned_on: &str, deep: bool) -> Result<(), JsError> {
+        brewdio_persistence::keg::clean_keg(&*self.conn, id, cleaned_on, deep).map_err(|e| JsError::new(&e.to_string()))?;
+        if let Some(cb) = &self.on_keg_change { let _ = cb.call0(&JsValue::NULL); }
+        Ok(())
+    }
+
+    #[wasm_bindgen(js_name = "emptyKeg")]
+    pub fn empty_keg(&self, id: &str, emptied_at: &str) -> Result<(), JsError> {
+        brewdio_persistence::keg::empty_keg(&*self.conn, id, emptied_at).map_err(|e| JsError::new(&e.to_string()))?;
+        if let Some(cb) = &self.on_keg_change { let _ = cb.call0(&JsValue::NULL); }
+        Ok(())
+    }
+
+    #[wasm_bindgen(js_name = "fillKegs")]
+    pub fn fill_kegs(&self, batch_id: &str, allocations: JsValue, filled_at: &str) -> Result<(), JsError> {
+        let allocations: Vec<brewdio_core::keg::KegAllocation> = serde_wasm_bindgen::from_value(allocations).map_err(|e| JsError::new(&e.to_string()))?;
+        brewdio_persistence::keg::fill_kegs(&*self.conn, batch_id, &allocations, filled_at).map_err(|e| JsError::new(&e.to_string()))?;
+        if let Some(cb) = &self.on_keg_change { let _ = cb.call0(&JsValue::NULL); }
+        Ok(())
+    }
+
+    #[wasm_bindgen(js_name = "createKeg")]
+    pub fn create_keg(&self, value: JsValue) -> Result<String, JsError> {
+        let keg = serde_wasm_bindgen::from_value(value).map_err(|e| JsError::new(&e.to_string()))?;
+        let id = brewdio_persistence::keg::create_keg(&*self.conn, &keg).map_err(|e| JsError::new(&e.to_string()))?;
+        if let Some(cb) = &self.on_keg_change { let _ = cb.call0(&JsValue::NULL); }
+        Ok(id)
+    }
+
+    #[wasm_bindgen(js_name = "updateKeg")]
+    pub fn update_keg(&self, id: &str, value: JsValue) -> Result<(), JsError> {
+        let keg = serde_wasm_bindgen::from_value(value).map_err(|e| JsError::new(&e.to_string()))?;
+        brewdio_persistence::keg::update_keg(&*self.conn, id, &keg).map_err(|e| JsError::new(&e.to_string()))?;
+        if let Some(cb) = &self.on_keg_change { let _ = cb.call0(&JsValue::NULL); }
+        Ok(())
     }
 
     // --- Inventory operations ---
